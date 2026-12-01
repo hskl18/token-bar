@@ -60,7 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var refreshScheduler: NSBackgroundActivityScheduler?
     private var activityWatcher: LocalActivityWatcher?
     private var localRefreshTimer: Timer?
-    private var claudeWindowTimer: Timer?
+    private var resetTimer: Timer?
     // Keyed by configuration directory, so each account refreshes on its own activity.
     private var pendingLocalAccounts: Set<String> = []
     private var lastLocalScanAt: [String: Date] = [:]
@@ -96,7 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .sink { [weak self] snapshot in
                 // The publisher fires before the store holds the new value, so draw from the value it sends.
                 self?.updateStatusItems(snapshot)
-                self?.scheduleNextClaudeWindowRefresh(for: snapshot)
+                self?.scheduleNextResetRefresh(for: snapshot)
             }
             .store(in: &cancellables)
 
@@ -161,7 +161,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         refreshScheduler?.invalidate()
         localRefreshTimer?.invalidate()
-        claudeWindowTimer?.invalidate()
+        resetTimer?.invalidate()
         activityWatcher?.stop()
         statusPanel?.hide()
     }
@@ -235,49 +235,60 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         scheduleLocalRefresh(after: max(5, next.timeIntervalSinceNow))
     }
 
-    private func scheduleNextClaudeWindowRefresh(for snapshot: AppSnapshot) {
-        // Refreshing after a 5-hour reset lets the store start the next window.
-        let now = Date()
-        guard let date = ([snapshot.claude] + (snapshot.additionalClaudeAccounts ?? []).map(\.quota))
-            .compactMap({ $0.shortWindow?.resetsAt?.addingTimeInterval(60) })
-            .filter({ $0 > now })
-            .min()
-        else { return }
-        scheduleClaudeWindowRefresh(at: date)
+    /// Every quota row's account, keyed by the folder or ID a refresh takes.
+    private func quotaAccounts(_ snapshot: AppSnapshot) -> [(String, ProviderSnapshot)] {
+        [(AccountSource.primaryDirectory(for: .claude).path, snapshot.claude),
+         (AccountSource.primaryDirectory(for: .codex).path, snapshot.codex)]
+            + (snapshot.additionalClaudeAccounts ?? []).map { ($0.sourceDirectory, $0.quota) }
+            + (snapshot.additionalCodexAccounts ?? []).map { ($0.sourceDirectory, $0.quota) }
+            + (snapshot.kiroAccounts ?? []).map { ($0.id, $0.quota) }
     }
 
-    private func scheduleClaudeWindowRefresh(at date: Date) {
-        if let timer = claudeWindowTimer {
+    /// A minute after each of the account's windows resets, when its provider reports the new window.
+    private func resetRefreshTimes(_ quota: ProviderSnapshot) -> [Date] {
+        quota.displayWindows.compactMap { $0.resetsAt?.addingTimeInterval(60) }
+    }
+
+    private func scheduleNextResetRefresh(for snapshot: AppSnapshot) {
+        // Refreshing after any reset reads the new window, and after a 5-hour one lets the store start the next.
+        let now = Date()
+        guard let date = quotaAccounts(snapshot).flatMap({ resetRefreshTimes($0.1) }).filter({ $0 > now }).min()
+        else { return }
+        scheduleResetRefresh(at: date)
+    }
+
+    private func scheduleResetRefresh(at date: Date) {
+        if let timer = resetTimer {
             guard timer.fireDate > date else { return }
             timer.invalidate()
         }
         // Common modes keep the timer firing while the menu is tracking.
         let timer = Timer(fire: date, interval: 0, repeats: false) { [weak self] _ in
-            Task { @MainActor in self?.runClaudeWindowRefresh() }
+            Task { @MainActor in self?.runResetRefresh() }
         }
         RunLoop.main.add(timer, forMode: .common)
-        claudeWindowTimer = timer
+        resetTimer = timer
     }
 
-    private func runClaudeWindowRefresh() {
-        claudeWindowTimer = nil
+    private func runResetRefresh() {
+        resetTimer = nil
         guard !store.isRefreshing, !store.isResettingQuota else {
-            scheduleClaudeWindowRefresh(at: Date().addingTimeInterval(5))
+            scheduleResetRefresh(at: Date().addingTimeInterval(5))
             return
         }
         let now = Date()
-        let accounts = [(AccountSource.primaryDirectory(for: .claude).path, store.snapshot.claude)]
-            + (store.snapshot.additionalClaudeAccounts ?? []).map { ($0.sourceDirectory, $0.quota) }
-        // Only accounts whose 5-hour window has reset need a reading.
-        let due = accounts.filter { $0.1.shortWindow?.resetsAt.map { $0.addingTimeInterval(60) <= now } == true }
-        let attempted = store.refresh(providers: [.claude], accounts: Set(due.map(\.0)))
+        // Only accounts with a reset since their last attempt need a reading, so a lapsed sign-in is tried once.
+        let due = quotaAccounts(store.snapshot).filter { _, quota in
+            resetRefreshTimes(quota).contains { $0 <= now && $0 > (quota.lastAttemptAt ?? .distantPast) }
+        }
+        let attempted = store.refresh(accounts: Set(due.map(\.0)))
         // A rate-limit cooldown skips an account, so retry once it ends.
         if let retry = due.filter({ !attempted.contains($0.0) })
             .compactMap({ $0.1.nextAllowedRefreshAt }).filter({ $0 > now }).min() {
-            scheduleClaudeWindowRefresh(at: retry)
+            scheduleResetRefresh(at: retry)
         }
         // A refresh that sends no snapshot leaves no one else to schedule the next account's reset.
-        scheduleNextClaudeWindowRefresh(for: store.snapshot)
+        scheduleNextResetRefresh(for: store.snapshot)
     }
 
     private func showSettings() {
@@ -336,7 +347,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func mostConstrainedPercent(_ snapshot: ProviderSnapshot) -> Double? {
         // Extra usage is a spending pool, not a rate-limit window.
-        ([snapshot.shortWindow, snapshot.longWindow].compactMap { $0 } + snapshot.extraWindows)
+        snapshot.displayWindows
             .filter { $0.limitID != "claude:extra_usage" }
             .map(\.usedPercent)
             .max()

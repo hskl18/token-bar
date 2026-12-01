@@ -126,10 +126,20 @@ struct ProviderSnapshot: Codable, Hashable {
             .max()
     }
 
+    /// A window past its reset shows as started over: the reading before the reset no longer holds,
+    /// and an account whose sign-in lapsed gets no newer one.
     var displayWindows: [LimitWindow] {
         var seen = Set<String>()
+        let now = Date()
         return ([shortWindow, longWindow].compactMap { $0 } + extraWindows)
             .filter { seen.insert($0.id).inserted }
+            .map { window in
+                guard let reset = window.resetsAt, reset <= now else { return window }
+                var emptied = window
+                emptied.usedPercent = 0
+                emptied.amounts = nil
+                return emptied
+            }
             .sorted {
                 let left = $0.windowMinutes ?? Int.max
                 let right = $1.windowMinutes ?? Int.max
