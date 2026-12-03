@@ -1,6 +1,7 @@
 # Token Bar
 
 A native macOS menu bar monitor for Claude Code and OpenAI Codex.
+With several Claude and Codex accounts, each has its own quota windows, and Token Bar shows them all in one menu so you can see which account still has room.
 
 **macOS 14+ · Swift 5.10 · MIT**
 
@@ -10,18 +11,12 @@ A native macOS menu bar monitor for Claude Code and OpenAI Codex.
 
 ## At a glance
 
-- 🟠 Claude quota windows and local token estimates
-- 🔵 Codex quota windows and account activity
-- 🟠🔵 One quota row per Claude and Codex account, with a ring per window
+- 🟠🔵 One quota row per Claude and Codex account, with a ring per main window, model limits such as Fable on hover, and last-known values when a provider goes stale
 - 🟣 Kiro and Kiro CLI credits, with their bonus credits, as rows below Codex
-- ⚙️ Settings to turn off any detected account's row
-- ⚪ Capacity-weighted combined usage
-- 🟠 Last-known values when a provider becomes stale
-- 🔒 Local aggregation without raw transcript uploads
-- 🧊 Liquid Glass on macOS 26 with a Material fallback
-- 🔁 Weekly reset credits, and Claude's Fable resets, you can spend from the menu
-- ⏱️ Automatic starts for idle Claude 5-hour windows
+- ⚪ Capacity-weighted combined usage, Codex account activity, and local token estimates, aggregated without uploading raw transcripts
+- 🔁 Weekly reset credits and Claude's Fable resets you can spend from the menu, and automatic starts for idle Claude 5-hour windows
 - 🧭 `cl` and `cdx` launchers that start each session on the login whose quota should go first
+- ⚙️ Settings to turn off any detected account's row, and Liquid Glass on macOS 26 with a Material fallback
 
 The dollar values show API-equivalent estimates, not subscription charges.
 The screenshot uses local synthetic preview data.
