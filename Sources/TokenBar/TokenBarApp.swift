@@ -70,6 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        MainThreadWatchdog.start()
         statusPanel = StatusPanelController(
             contentViewController: NSHostingController(
                 rootView: RootView(

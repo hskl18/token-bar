@@ -77,7 +77,10 @@ TOKENBAR_PREVIEW_STATE=both "build/Token Bar.app/Contents/MacOS/TokenBar"
 TOKENBAR_PREVIEW_STATE=codex "build/Token Bar.app/Contents/MacOS/TokenBar"
 TOKENBAR_PREVIEW_STATE=codex-plus "build/Token Bar.app/Contents/MacOS/TokenBar"
 TOKENBAR_PREVIEW_STATE=claude "build/Token Bar.app/Contents/MacOS/TokenBar"
+TOKENBAR_PREVIEW_STATE=none "build/Token Bar.app/Contents/MacOS/TokenBar"
 ```
+
+`none` shows the panel before any account is signed in.
 
 Preview mode skips account refreshes, snapshot loading, and legacy preference migration.
 The app opens the menu after the status item has settled into position.
