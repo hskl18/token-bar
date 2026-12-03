@@ -149,12 +149,14 @@ struct ProviderSnapshot: Codable, Hashable {
 
     var weeklyPercent: Double? {
         let windows = [longWindow, shortWindow].compactMap { $0 } + extraWindows
-        guard let percent = windows.first(where: {
+        guard let window = windows.first(where: {
             $0.windowMinutes == LimitWindow.weeklyMinutes && $0.limitID?.hasPrefix("claude:") != true
-        })?.usedPercent, percent.isFinite else {
+        }), window.usedPercent.isFinite else {
             return nil
         }
-        return min(100, max(0, percent))
+        // Past its reset the week has started over, as in displayWindows.
+        if let reset = window.resetsAt, reset <= Date() { return 0 }
+        return min(100, max(0, window.usedPercent))
     }
 
     var isStale: Bool { stale == true }
