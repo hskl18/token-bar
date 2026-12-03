@@ -28,6 +28,7 @@ A credential whose saved expiry has passed counts as an expired sign-in without 
 After HTTP 401, Token Bar rereads the account's credential in case Claude Code already renewed it, and retries once with a changed token.
 Claude Code renews a sign-in whenever it runs, so an account with a 5-hour limit renews through its next [window start](#starting-5-hour-windows), even at 100% Weekly usage.
 An account without a 5-hour limit, such as a usage-credit Enterprise plan, gets no message: its row keeps the last reading and says "Idle", with the reading's time on hover and without a warning, until Claude Code runs in its folder.
+Once a window's reset passes, its ring shows 0% used instead of that reading, since the reading no longer holds.
 When Anthropic rejects a refresh token, Claude Code empties the stored tokens, and Token Bar reports that account as signed out.
 HTTP 403 and 429 never start the CLI.
 Token Bar looks for `claude` on `PATH` and in `~/.local/bin`, `/opt/homebrew/bin`, and `/usr/local/bin`, so Finder launches find common installations.

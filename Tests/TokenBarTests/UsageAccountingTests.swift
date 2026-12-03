@@ -102,7 +102,8 @@ final class UsageAccountingTests: XCTestCase {
     }
 
     func testClaudeLimitsRowsReplaceLegacyFieldsWithoutTouchingAllModels() throws {
-        let reset = "2026-10-15T20:00:00Z"
+        // A reset still ahead, so the readings are not cleared as past their reset.
+        let reset = "2099-10-15T20:00:00Z"
         let body: [String: Any] = [
             "five_hour": ["utilization": 20, "resets_at": reset],
             "seven_day": ["utilization": 40, "resets_at": reset],

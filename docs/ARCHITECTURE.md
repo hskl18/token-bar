@@ -61,6 +61,7 @@ Any account of a provider counts, so a provider whose only signed-in login is an
 A header and All are marked stale when any account whose percentage they include is stale.
 Hovering the marker lists each stale account with its error and the time of the reading shown.
 An idle account, one without a 5-hour window whose sign-in expired, is not stale: its row says "Idle", and hovering over that gives the time of its last reading.
+Any window past its reset shows 0% used until a newer reading arrives, so a reading from before a reset, such as an idle account's, never outlives it.
 Only the dual-provider state renders All, and each state has its own compact panel height.
 Both providers show every returned quota window, and the panel grows by one row per account until it reaches 85% of the screen height, after which the quota area scrolls.
 The row height is an estimate; the quota list measures its content against the space it got, and the panel adds the difference and keeps it across refreshes, so the list does not scroll before that limit.
@@ -77,8 +78,8 @@ FSEvents watches the session directories of every account folder, including extr
 Relevant changes are coalesced for 20 seconds, and event-triggered refreshes run at most once per account every ten minutes.
 Only the changed account is refreshed; account requests retain the five-minute freshness limit and Claude rate-limit cooldown.
 In a folder several accounts share, a Claude change belongs to the login its session last started under in `~/.claude/account-sessions.jsonl`, and a Codex change to the login whose weekly reset the rollout's latest token count records; a change neither names refreshes every account sharing the folder.
-The Claude usage endpoint throttles for up to an hour and shares its budget with Claude Code's own `/usage`, so automatic requests stay at most one per account every five minutes, except the reading a minute after a 5-hour reset and the one after starting an idle window.
-A 30-minute background refresh covers quota resets, remote devices, and missed file events; the refresh button remains immediate.
+The Claude usage endpoint throttles for up to an hour and shares its budget with Claude Code's own `/usage`, so automatic requests stay at most one per account every five minutes, except the reading a minute after any window's reset and the one after starting an idle window.
+That reset reading covers every Claude, Codex and Kiro window while the Mac is awake, and a wake rereads what is stale; a 30-minute background refresh covers remote devices and missed file events, and the refresh button remains immediate.
 The root SwiftUI view leaves the outer background to the native menu to avoid stacked glass borders.
 The quota card stays outside the scroll view so scrolling moves the rows without moving its concentric background.
 The scroll viewport fills the card, with separate content and indicator margins and a rounded clip so indicators do not cover account values.

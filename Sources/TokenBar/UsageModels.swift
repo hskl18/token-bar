@@ -126,10 +126,20 @@ struct ProviderSnapshot: Codable, Hashable {
             .max()
     }
 
+    /// A window past its reset shows as started over: the reading before the reset no longer holds,
+    /// and an account whose sign-in lapsed gets no newer one.
     var displayWindows: [LimitWindow] {
         var seen = Set<String>()
+        let now = Date()
         return ([shortWindow, longWindow].compactMap { $0 } + extraWindows)
             .filter { seen.insert($0.id).inserted }
+            .map { window in
+                guard let reset = window.resetsAt, reset <= now else { return window }
+                var emptied = window
+                emptied.usedPercent = 0
+                emptied.amounts = nil
+                return emptied
+            }
             .sorted {
                 let left = $0.windowMinutes ?? Int.max
                 let right = $1.windowMinutes ?? Int.max
@@ -139,12 +149,14 @@ struct ProviderSnapshot: Codable, Hashable {
 
     var weeklyPercent: Double? {
         let windows = [longWindow, shortWindow].compactMap { $0 } + extraWindows
-        guard let percent = windows.first(where: {
+        guard let window = windows.first(where: {
             $0.windowMinutes == LimitWindow.weeklyMinutes && $0.limitID?.hasPrefix("claude:") != true
-        })?.usedPercent, percent.isFinite else {
+        }), window.usedPercent.isFinite else {
             return nil
         }
-        return min(100, max(0, percent))
+        // Past its reset the week has started over, as in displayWindows.
+        if let reset = window.resetsAt, reset <= Date() { return 0 }
+        return min(100, max(0, window.usedPercent))
     }
 
     var isStale: Bool { stale == true }
