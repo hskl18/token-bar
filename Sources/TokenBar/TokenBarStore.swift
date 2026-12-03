@@ -8,11 +8,15 @@ final class TokenBarStore: ObservableObject {
         didSet {
             activitySummaries.removeAll(keepingCapacity: true)
             codexActivityCache = nil
+            panelCorrectionsLeft = 3
         }
     }
     @Published var isRefreshing = false
     /// What the quota list measured the panel height estimate to be off by; the panel and its window add it.
-    @Published var panelHeightCorrection: CGFloat = 0
+    @Published private(set) var panelHeightCorrection: CGFloat = 0
+    // A measurement that moves with the panel's own size would resize it forever inside one SwiftUI update,
+    // and an open menu then holds the Mac's input; one measurement settles it, so each snapshot gets three.
+    private var panelCorrectionsLeft = 3
     @Published private(set) var isResettingQuota = false
     /// Every account folder Settings can turn on or off, primary folders first.
     @Published private(set) var settingsAccounts: [AccountSource] = []
@@ -73,6 +77,12 @@ final class TokenBarStore: ObservableObject {
                 || (snapshot.codexWeeklyCapacity == nil
                     && snapshot.codex.headlinePercent != nil)
         )
+    }
+
+    func correctPanelHeight(_ correction: CGFloat) {
+        guard abs(correction - panelHeightCorrection) > 0.5, panelCorrectionsLeft > 0 else { return }
+        panelCorrectionsLeft -= 1
+        panelHeightCorrection = correction
     }
 
     func refreshIfStale() {

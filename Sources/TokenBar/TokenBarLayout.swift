@@ -44,7 +44,7 @@ enum TokenBarLayout {
     static func panelHeight(for presentation: ProviderPresentation) -> CGFloat {
         switch presentation {
         case .none:
-            190
+            94
         case .claudeOnly:
             331
         // Measured with Codex's activity tiles in two rows, less the 80 points (a 72-point tile row and its gap) one row saves.

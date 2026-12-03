@@ -152,7 +152,7 @@ private struct UnifiedUsagePage: View {
         let current = TokenBarLayout.panelSize(for: snapshot, correction: store.panelHeightCorrection).height
         let needed = current + listContentHeight + 2 * QuotaList.verticalInset - listViewportHeight
         let correction = needed - TokenBarLayout.panelHeight(for: snapshot)
-        if abs(correction - store.panelHeightCorrection) > 0.5 { store.panelHeightCorrection = correction }
+        store.correctPanelHeight(correction)
     }
 
     private var presentation: ProviderPresentation {

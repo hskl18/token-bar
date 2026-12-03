@@ -1,6 +1,8 @@
 import Foundation
 
 enum PreviewScenario: String {
+    /// No account signed in, as on a first launch.
+    case none
     case claude
     case codex
     case both
@@ -51,7 +53,7 @@ enum PreviewScenario: String {
             )
         }
 
-        if self != .claude {
+        if self != .claude && self != .none {
             let activity = makeActivity(
                 now: now,
                 dailyTokens: [0: 39_700_000, 1: 128_000_000, 9: 374_000_000, 120: 1_160_000_000]

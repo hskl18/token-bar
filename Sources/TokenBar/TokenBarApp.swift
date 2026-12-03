@@ -156,6 +156,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             completion(.finished)
         }
         refreshScheduler = scheduler
+        // Started after setup, so a slow launch is not taken for a hang and ended on every start.
+        MainThreadWatchdog.start()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
