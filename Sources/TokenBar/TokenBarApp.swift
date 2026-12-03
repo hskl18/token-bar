@@ -274,6 +274,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func runResetRefresh() {
         resetTimer = nil
+        // A window past its reset reads 0% even when a cooldown holds the refresh back, so the gauge redraws now.
+        updateStatusItems(store.snapshot)
         guard !store.isRefreshing, !store.isResettingQuota else {
             scheduleResetRefresh(at: Date().addingTimeInterval(5))
             return
